@@ -6,6 +6,8 @@
 
 PrintPet requires a jailbroken Kindle that can launch third-party programs from its library. Once the launcher works, install PrintPet over USB. PrintPet was tested on the 2016 eighth-generation Kindle KT3 with firmware 5.16.2.1.1. Check your model and current firmware in Device Info under Settings. [Amazon's Kindle identification guide](https://digprjsurvey.amazon.com/csad/help/node/Tnx3eeuXDtZL0Q91ms) · [Eighth-generation Kindle manual](https://d1ergij2b6wmg5.cloudfront.net/kug/kindle_8th/v1/en-US/html/kug.html)
 
+For a community lookup, open [FTVDB’s Kindle firmware catalog](https://ftvdb.com/kindle/firmware/com.lab126.eink.eanab.os/). It lists KT3 as **Kindle Basic 2 (2016)** and includes firmware **5.16.2.1.1**. After matching the model and firmware, check the library launcher.
+
 - **Already jailbroken.** If you have a third-party program in the library, such as a Scriptlet entry, try opening it. Continue to the download when the jailbreak and library launcher are ready.
 - **Still using the factory setup, or unsure.** Note your model, current firmware, and whether any existing third-party program opens from the library. Use those details to check whether your Kindle meets the PrintPet installation prerequisites. Return once the jailbreak and library launcher are ready. [PrintPet installation support](https://github.com/ericwubeta/printpet-kindle/issues)
 
