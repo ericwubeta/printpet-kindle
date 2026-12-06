@@ -4,10 +4,10 @@
 
 ## Before installation, check that your Kindle is already jailbroken
 
-PrintPet requires a jailbroken Kindle that can launch third-party programs from its library. Once the launcher works, install PrintPet over USB. Testing used the 2016 eighth-generation Kindle KT3 on firmware 5.16.2.1.1. Check your model and firmware in Device Info under Settings. [Amazon's Kindle identification guide](https://digprjsurvey.amazon.com/csad/help/node/Tnx3eeuXDtZL0Q91ms)
+PrintPet requires a jailbroken Kindle that can launch third-party programs from its library. Once the launcher works, install PrintPet over USB. PrintPet was tested on the 2016 eighth-generation Kindle KT3 with firmware 5.16.2.1.1. Check your model and current firmware in Device Info under Settings. [Amazon's Kindle identification guide](https://digprjsurvey.amazon.com/csad/help/node/Tnx3eeuXDtZL0Q91ms) · [Eighth-generation Kindle manual](https://d1ergij2b6wmg5.cloudfront.net/kug/kindle_8th/v1/en-US/html/kug.html)
 
 - **Already jailbroken.** If you have a third-party program in the library, such as a Scriptlet entry, try opening it. Continue to the download when the jailbreak and library launcher are ready.
-- **Still using the factory setup, or unsure.** Pause here until you confirm that your model and current firmware have a compatible jailbreak and a working library launcher. Return to the PrintPet install steps once both are ready.
+- **Still using the factory setup, or unsure.** Note your model, current firmware, and whether any existing third-party program opens from the library. Use those details to check whether your Kindle meets the PrintPet installation prerequisites. Return once the jailbreak and library launcher are ready. [PrintPet installation support](https://github.com/ericwubeta/printpet-kindle/issues)
 
 You will need a Windows computer, PowerShell 7.1 or later, and a USB data cable.
 
