@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.go text eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.ps1 text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+LICENSE -text
+third_party/licenses/* -text whitespace=cr-at-eol
+third_party/bambustudio/filaments_color_codes.json -text

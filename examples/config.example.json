@@ -1,0 +1,18 @@
+{
+  "screen_style": "legacy",
+  "printer_enabled": false,
+  "title": "信息屏",
+  "primary_city": "shanghai",
+  "weather_mode": "single",
+  "weather_minutes": 30,
+  "cities": [
+    {"id":"shanghai","name":"上海","latitude":31.2304,"longitude":121.4737,"timezone":"Asia/Shanghai"},
+    {"id":"london","name":"伦敦","latitude":51.5074,"longitude":-0.1278,"timezone":"Europe/London"},
+    {"id":"new-york","name":"纽约","latitude":40.7128,"longitude":-74.0060,"timezone":"America/New_York"}
+  ],
+  "layout": [
+    {"id":"date","x":28,"y":24,"w":544,"h":215,"scale":1,"visible":true},
+    {"id":"weather","x":28,"y":255,"w":544,"h":238,"scale":1,"visible":true},
+    {"id":"world","x":28,"y":510,"w":544,"h":215,"scale":1,"visible":true}
+  ]
+}

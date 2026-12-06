@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "selected": "2026-11-14",
+  "selection": "User requested the existing Da Fei Yu spirit for Kindle",
+  "source_baseline": "print-spirits-initial-v1-20261105",
+  "source_relative": "characters/identity/fish-identity-v03.png",
+  "source_sha256": "05636316b39479105ecd03257c60b971a6e9af1cf07d5b36f9e5e1e7c7e060f3",
+  "method": "Previously confirmed AI-assisted character adaptation; byte-identical copy from the frozen identity baseline",
+  "license_scope": "Code AGPL-3.0-only does not relicense character art or third-party identity rights. See README.md.",
+  "assets": [
+    {
+      "path": "assets/fish.png",
+      "sha256": "05636316b39479105ecd03257c60b971a6e9af1cf07d5b36f9e5e1e7c7e060f3",
+      "purpose": "portrait-only Da Fei Yu example"
+    }
+  ],
+  "limitations": [
+    "No bundled speech",
+    "No state animation",
+    "No independent third-party endorsement or commercial asset license granted"
+  ]
+}

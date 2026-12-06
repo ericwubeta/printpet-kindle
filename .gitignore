@@ -1,0 +1,14 @@
+.local/
+dist/
+*.private.json
+*.log
+__pycache__/
+*.pyc
+.env
+.env.*
+backups/
+logs/
+downloads/
+*.bin
+*.exe
+*.zip

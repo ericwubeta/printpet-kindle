@@ -1,0 +1,10 @@
+{
+  "screen_style":"ams_eta",
+  "printer_enabled":true,
+  "title":"信息屏",
+  "primary_city":"shanghai",
+  "weather_mode":"single",
+  "weather_minutes":30,
+  "cities":[{"id":"shanghai","name":"上海","latitude":31.2304,"longitude":121.4737,"timezone":"Asia/Shanghai"}],
+  "layout":[]
+}

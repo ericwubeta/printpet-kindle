@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "roles": [
+    {
+      "id": "fish",
+      "name": "大肥鱼",
+      "portrait": "assets/fish.png",
+      "scenes": {},
+      "voices": {}
+    }
+  ]
+}
