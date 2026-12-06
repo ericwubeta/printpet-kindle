@@ -4,13 +4,13 @@
 
 See Bambu Lab print progress and AMS status on an e-ink Kindle. Version 0.6.0-rc1 monitors up to eight printers on the same account, four per overview page. Tap a printer to see its details, then return to the same page. The printer already selected during setup stays first.
 
-The tested platform is the 2016 eighth-generation Kindle KT3 on firmware 5.16.2.1.1 with an existing compatible library launcher. Core provides a plain dashboard. Spirit supports custom characters and includes a silent Big Fish sample. Date and weather do not require a Bambu account.
+**A jailbreak and a working library launcher are required before installing PrintPet.** Testing used the 2016 eighth-generation Kindle KT3 on firmware 5.16.2.1.1. Core provides a plain dashboard. Spirit supports custom characters and includes a silent Big Fish sample. Date and weather do not require a Bambu account.
 
 [Website downloads](https://printpet.684159.xyz/en/kindle#install) · [GitHub Releases](https://github.com/ericwubeta/printpet-kindle/releases)
 
 ## Build from source
 
-Run @TICK@.\scripts\Build.ps1@TICK@ in PowerShell on Windows with Go 1.24 or later. Python 3 is used for source auditing and the filament color data tools.
+Run `.\scripts\Build.ps1` in PowerShell on Windows with Go 1.24 or later. Python 3 is used for source auditing and the filament color data tools.
 
 ## Verification and licensing
 
