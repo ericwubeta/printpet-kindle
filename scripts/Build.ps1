@@ -16,11 +16,11 @@ try {
         $env:GOOS='windows'; $env:GOARCH='amd64'; Remove-Item Env:GOARM -ErrorAction SilentlyContinue
         $version = & $Go version
         if($LASTEXITCODE -ne 0){throw 'Official Go toolchain required'}
-        & $Go test -v .
+        & $Go test -mod=vendor -v .
         if($LASTEXITCODE -ne 0){throw 'Go tests failed'}
-        & $Go vet .
+        & $Go vet -mod=vendor .
         if($LASTEXITCODE -ne 0){throw 'Go vet failed'}
-        & $Go build -buildvcs=false -trimpath -ldflags '-s -w' -o (Join-Path $build 'dashboard-windows.exe') .
+        & $Go build -mod=vendor -buildvcs=false -trimpath -ldflags '-s -w' -o (Join-Path $build 'dashboard-windows.exe') .
         if($LASTEXITCODE -ne 0){throw 'Host build failed'}
         # The selected example is the existing fish spirit; no private voice pack.
         # Reuse only an exactly matching generated pack; never overwrite a user's pack.
@@ -51,10 +51,10 @@ try {
             [ordered]@{version=1;source_signature=$demoSignature;files=$demoFiles} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $demoReceipt -Encoding UTF8
         }
         $env:GOOS='linux'; $env:GOARCH='arm'; $env:GOARM='7,softfloat'
-        & $Go build -buildvcs=false -trimpath -ldflags '-s -w' -o (Join-Path $build 'kt3-standalone') .
+        & $Go build -mod=vendor -buildvcs=false -trimpath -ldflags '-s -w' -o (Join-Path $build 'kt3-standalone') .
         if($LASTEXITCODE -ne 0){throw 'ARM build failed'}
-        $manifest=[ordered]@{version='0.6.0-rc1';go=$version;target='linux/arm GOARM=7,softfloat CGO_ENABLED=0';sha256=(Get-FileHash -LiteralPath (Join-Path $build 'kt3-standalone') -Algorithm SHA256).Hash;host_sha256=(Get-FileHash -LiteralPath (Join-Path $build 'dashboard-windows.exe') -Algorithm SHA256).Hash;source=@()}
-        $sourceFiles=@(Get-ChildItem -LiteralPath (Join-Path $repo 'native') -File | Where-Object {$_.Extension -in @('.go','.json','.mod')}) + @(Get-ChildItem -LiteralPath (Join-Path $repo 'device') -File)
+        $manifest=[ordered]@{version='0.7.0-rc1';go=$version;target='linux/arm GOARM=7,softfloat CGO_ENABLED=0';sha256=(Get-FileHash -LiteralPath (Join-Path $build 'kt3-standalone') -Algorithm SHA256).Hash;host_sha256=(Get-FileHash -LiteralPath (Join-Path $build 'dashboard-windows.exe') -Algorithm SHA256).Hash;source=@()}
+        $sourceFiles=@(Get-ChildItem -LiteralPath (Join-Path $repo 'native') -File | Where-Object {$_.Extension -in @('.go','.json','.mod','.sum')}) + @(Get-ChildItem -LiteralPath (Join-Path $repo 'native/vendor') -File -Recurse) + @(Get-ChildItem -LiteralPath (Join-Path $repo 'device') -File)
         foreach($f in $sourceFiles){$manifest.source+=@{path=$f.FullName.Substring($repo.Length+1).Replace('\','/');sha256=(Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash}}
         $manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $build 'build.json') -Encoding UTF8
         Write-Output "Built source review $($manifest.version); SHA256=$($manifest.sha256)"

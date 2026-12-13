@@ -13,7 +13,7 @@ exec >> "$BASE/dashboard.log" 2>&1
 FBINK=/var/local/kmc/bin/fbink
 SCAN=/var/local/kmc/bin/input_scan
 NATIVE="$BASE/kt3-standalone"
-BUILD=0.6.0-rc1
+BUILD=0.7.0-rc1
 MODE=core
 if [ -f "$BASE/mode.txt" ]; then
     REQUESTED_MODE=$(tr -d '\r\n' < "$BASE/mode.txt")

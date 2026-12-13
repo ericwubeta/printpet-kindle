@@ -11,6 +11,8 @@ const printerCardsPerPage = 4
 
 var previousPrinterPage = image.Rect(24, 655, 208, 709)
 var nextPrinterPage = image.Rect(392, 655, 576, 709)
+var landscapePreviousPrinterPage = image.Rect(20, 476, 200, 526)
+var landscapeNextPrinterPage = image.Rect(600, 476, 780, 526)
 
 type spiritControl struct {
 	label, action string
@@ -57,11 +59,17 @@ func appendSpiritFrame(out []textRun, bounds image.Rectangle, border int) []text
 
 func (u *spiritUI) appendFooter(out []textRun) []textRun {
 	controls := u.footerControls()
-	width := 600 / len(controls)
+	screenW := physicalScreenWidth
+	top, bottom, textY := 748, 782, 752
+	if u.isLandscape() {
+		screenW = physicalScreenHeight
+		top, bottom, textY = 544, 578, 548
+	}
+	width := screenW / len(controls)
 	for i, control := range controls {
 		x := i * width
-		out = appendSpiritFrame(out, image.Rect(x+8, 748, x+width-8, 782), 1)
-		out = append(out, textRun{x + (width-38)/2, 752, 48, 28, 19, control.label, ""})
+		out = appendSpiritFrame(out, image.Rect(x+8, top, x+width-8, bottom), 1)
+		out = append(out, textRun{x + (width-38)/2, textY, 48, 28, 19, control.label, ""})
 	}
 	return out
 }
@@ -73,6 +81,17 @@ func (u *spiritUI) deviceWindow(count int) (start, end int) {
 }
 
 func printerCardBounds(index, count int) image.Rectangle {
+	return printerCardBoundsFor(index, count, false)
+}
+
+func printerCardBoundsFor(index, count int, landscape bool) image.Rectangle {
+	if landscape {
+		if count == 1 {
+			return image.Rect(20, 84, 780, 310)
+		}
+		x, y := 20+(index%2)*390, 82+(index/2)*196
+		return image.Rect(x, y, x+370, y+182)
+	}
 	if count == 1 {
 		return image.Rect(24, 108, 576, 348)
 	}
@@ -80,18 +99,27 @@ func printerCardBounds(index, count int) image.Rectangle {
 	return image.Rect(x, y, x+264, y+232)
 }
 
+func printerPageButtons(landscape bool) (prev, next image.Rectangle) {
+	if landscape {
+		return landscapePreviousPrinterPage, landscapeNextPrinterPage
+	}
+	return previousPrinterPage, nextPrinterPage
+}
+
 func (u *spiritUI) tapDeviceScreen(p touchPoint) string {
 	devices := u.DisplayedFleet.printers
 	start, end := u.deviceWindow(len(devices))
 	point := image.Pt(p.X, p.Y)
+	landscape := u.isLandscape()
+	prevBtn, nextBtn := printerPageButtons(landscape)
 	switch {
-	case start > 0 && point.In(previousPrinterPage):
+	case start > 0 && point.In(prevBtn):
 		u.DevicePage = start/printerCardsPerPage - 1
-	case end < len(devices) && point.In(nextPrinterPage):
+	case end < len(devices) && point.In(nextBtn):
 		u.DevicePage = start/printerCardsPerPage + 1
 	default:
 		for index, printer := range devices[start:end] {
-			if point.In(printerCardBounds(index, end-start)) {
+			if point.In(printerCardBoundsFor(index, end-start, landscape)) {
 				u.SelectedDevice = printer.Serial
 				u.DeviceDetails = true
 				u.MaterialPage = 0
@@ -114,16 +142,29 @@ func (u *spiritUI) planDevices(fleet fleetSnapshot, views []printerView) []textR
 			out = append(out, textRun{x, y, w, h, size, fitRunes(value, size, w), ""})
 		}
 	}
-	text(24, 24, 310, 48, 32, "打印机")
+	landscape := u.isLandscape()
 	count := len(fleet.printers)
-	if count > 0 {
-		label := fmt.Sprintf("%d 台", count)
-		if fleet.total > count {
-			label = fmt.Sprintf("监控 %d 台 · 共 %d 台", count, fleet.total)
+	if landscape {
+		text(20, 14, 240, 40, 30, "打印机")
+		if count > 0 {
+			label := fmt.Sprintf("%d 台", count)
+			if fleet.total > count {
+				label = fmt.Sprintf("监控 %d 台 · 共 %d 台", count, fleet.total)
+			}
+			text(560, 22, 220, 28, 19, label)
 		}
-		text(344, 38, 232, 29, 19, label)
+		text(20, 54, 760, 22, 15, fleet.notice)
+	} else {
+		text(24, 24, 310, 48, 32, "打印机")
+		if count > 0 {
+			label := fmt.Sprintf("%d 台", count)
+			if fleet.total > count {
+				label = fmt.Sprintf("监控 %d 台 · 共 %d 台", count, fleet.total)
+			}
+			text(344, 38, 232, 29, 19, label)
+		}
+		text(24, 76, 552, 25, 16, fleet.notice)
 	}
-	text(24, 76, 552, 25, 16, fleet.notice)
 	start, end := u.deviceWindow(count)
 	_, selected := fleet.active(u.SelectedDevice)
 	names := make(map[string]int, count)
@@ -132,22 +173,16 @@ func (u *spiritUI) planDevices(fleet fleetSnapshot, views []printerView) []textR
 	}
 	for i := start; i < end; i++ {
 		printer, p := fleet.printers[i], views[i]
-		bounds := printerCardBounds(i-start, end-start)
+		bounds := printerCardBoundsFor(i-start, end-start, landscape)
 		border := 1
 		if i == selected {
 			border = 3
 		}
 		out = appendSpiritFrame(out, bounds, border)
-		x, y, w := bounds.Min.X+15, bounds.Min.Y, bounds.Dx()-30
-		text(x, y+15, w, 33, 23, printer.Name)
-		if names[printer.Name] > 1 && len(printer.Serial) > 4 {
-			text(x, y+52, w, 24, 16, "尾号 "+printer.Serial[len(printer.Serial)-4:])
-		}
 		label := spiritStatusLabel(p)
 		if p.Stale && p.Error == "云端拒绝订阅此设备" {
 			label = "订阅被拒绝"
 		}
-		text(x, y+84, w, 29, 21, label)
 		progress := "—"
 		if !p.Stale {
 			if p.State == "FINISH" {
@@ -156,22 +191,54 @@ func (u *spiritUI) planDevices(fleet fleetSnapshot, views []printerView) []textR
 				progress = fmt.Sprintf("%.0f%%", *p.Progress)
 			}
 		}
-		text(x, y+118, w, 66, 43, progress)
-		if !p.Stale && p.State == "RUNNING" && p.Remaining != nil && *p.Remaining >= 0 {
-			text(x, y+191, w, 26, 17, fmt.Sprintf("剩余约 %.0f 分钟", *p.Remaining))
+		if landscape {
+			x, y, w := bounds.Min.X+16, bounds.Min.Y, bounds.Dx()-32
+			leftW := max(160, w-130)
+			text(x, y+14, leftW, 32, 22, printer.Name)
+			if names[printer.Name] > 1 && len(printer.Serial) > 4 {
+				text(x, y+48, leftW, 22, 15, "尾号 "+printer.Serial[len(printer.Serial)-4:])
+			}
+			text(x, y+78, leftW, 28, 20, label)
+			if !p.Stale && p.State == "RUNNING" && p.Remaining != nil && *p.Remaining >= 0 {
+				text(x, y+116, leftW, 24, 17, fmt.Sprintf("剩余约 %.0f 分钟", *p.Remaining))
+			}
+			if !p.Stale && p.Job != "" {
+				text(x, y+146, w, 24, 16, p.Job)
+			}
+			text(bounds.Max.X-138, y+52, 122, 58, 42, progress)
+		} else {
+			x, y, w := bounds.Min.X+15, bounds.Min.Y, bounds.Dx()-30
+			text(x, y+15, w, 33, 23, printer.Name)
+			if names[printer.Name] > 1 && len(printer.Serial) > 4 {
+				text(x, y+52, w, 24, 16, "尾号 "+printer.Serial[len(printer.Serial)-4:])
+			}
+			text(x, y+84, w, 29, 21, label)
+			text(x, y+118, w, 66, 43, progress)
+			if !p.Stale && p.State == "RUNNING" && p.Remaining != nil && *p.Remaining >= 0 {
+				text(x, y+191, w, 26, 17, fmt.Sprintf("剩余约 %.0f 分钟", *p.Remaining))
+			}
 		}
 	}
+	prevBtn, nextBtn := printerPageButtons(landscape)
 	if start > 0 {
-		out = appendSpiritFrame(out, previousPrinterPage, 1)
-		text(82, 668, 112, 31, 21, "上一页")
+		out = appendSpiritFrame(out, prevBtn, 1)
+		text(prevBtn.Min.X+54, prevBtn.Min.Y+13, 100, 31, 21, "上一页")
 	}
 	if end < count {
-		out = appendSpiritFrame(out, nextPrinterPage, 1)
-		text(450, 668, 112, 31, 21, "下一页")
+		out = appendSpiritFrame(out, nextBtn, 1)
+		text(nextBtn.Min.X+54, nextBtn.Min.Y+13, 100, 31, 21, "下一页")
 	}
 	if count > printerCardsPerPage {
-		text(274, 668, 100, 31, 20, fmt.Sprintf("%d / %d", start/printerCardsPerPage+1, (count+printerCardsPerPage-1)/printerCardsPerPage))
+		if landscape {
+			text(350, 488, 100, 28, 20, fmt.Sprintf("%d / %d", start/printerCardsPerPage+1, (count+printerCardsPerPage-1)/printerCardsPerPage))
+		} else {
+			text(274, 668, 100, 31, 20, fmt.Sprintf("%d / %d", start/printerCardsPerPage+1, (count+printerCardsPerPage-1)/printerCardsPerPage))
+		}
 	}
-	text(24, 719, 552, 24, 16, u.Notice)
+	if landscape {
+		text(20, 526, 760, 16, 13, u.Notice)
+	} else {
+		text(24, 719, 552, 24, 16, u.Notice)
+	}
 	return u.appendFooter(out)
 }

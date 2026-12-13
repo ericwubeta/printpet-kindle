@@ -375,7 +375,8 @@ func paintSpiritImage(canvas *image.Gray, t textRun) error {
 	if err != nil {
 		return err
 	}
-	if t.X < 0 || t.Y < 0 || t.W < 1 || t.H < 1 || t.X+t.W > 600 || t.Y+t.H > 800 {
+	b := canvas.Bounds()
+	if t.X < b.Min.X || t.Y < b.Min.Y || t.W < 1 || t.H < 1 || t.X+t.W > b.Max.X || t.Y+t.H > b.Max.Y {
 		return errors.New("character artwork outside screen")
 	}
 	scaled := containSpiritImage(img, t.W, t.H)

@@ -1,12 +1,12 @@
 # 第三方来源与许可
 
-发布材料版本 0.6.0-rc1。本组合源码采用 AGPL-3.0-only；新增源码/文档按同一许可提供，以下上游声明继续保留，不改变原权利归属。角色 PNG 保留独立来源声明。下载与发布状态以 [PrintPet Kindle 页面](https://printpet.684159.xyz/kindle.html#install) 为准。
+发布材料版本 0.7.0-rc1。本组合源码采用 AGPL-3.0-only；新增源码/文档按同一许可提供，以下上游声明继续保留，不改变原权利归属。角色 PNG 保留独立来源声明。下载与发布状态以 [PrintPet Kindle 页面](https://printpet.684159.xyz/kindle.html#install) 为准。
 
 | 项目 | 使用方式 | 处理 |
 |---|---|---|
 | [BambuStudio](https://github.com/bambulab/BambuStudio) | 原始耗材色表与298条单色派生表 | 遵循上游AGPLv3，完整原输入、转换工具、许可证与来源哈希随源码保留 |
 | [AI Passport monitor](https://github.com/ericwubeta/ai-passport-bambu-monitor) | MQTT只读状态流程参考/改编 | 保留FoloToy和EricWU的MIT全文、文件注释；不复制原ESP32固件 |
-| [Go](https://go.dev/LICENSE) | 标准库、静态编译、内嵌时区数据 | 安装包附 Go BSD 许可、完整对应源码与构建脚本；不分发工具链 |
+| [Go](https://go.dev/LICENSE) 与 `golang.org/x/{image,text}` | 标准库、纯 Go TrueType 渲染、静态编译、内嵌时区数据 | 安装包附 Go BSD 许可、`native/vendor` 对应源码与构建脚本；不分发工具链 |
 | [FBInk](https://github.com/NiLuJe/FBInk/blob/master/LICENSE) | 设备已有命令行工具，GPLv3 | 不链接/复制或分发二进制；来源指向官方，由用户按当前环境安装 |
 | 设备已有的 KPM 或 Scriptlet 环境 | 从书库启动项目应用 | 各组件保留原许可，按用户已有安装使用 |
 | Kindle系统字体/固件 | 调用设备现有资源 | 不复制字体、固件或系统镜像；不主张再分发权限 |

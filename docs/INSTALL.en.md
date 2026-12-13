@@ -15,7 +15,7 @@ You will need a Windows computer, PowerShell 7.1 or later, and a USB data cable.
 
 ## Download and back up
 
-Download the full 0.6.0-rc1 installation ZIP and `SHA256SUMS.txt`. Use `Get-FileHash .\printpet-kindle-0.6.0-rc1.zip -Algorithm SHA256` and compare the checksum before extracting. Exit PrintPet on the Kindle, if it is running. Connect the Kindle and open PowerShell in the extracted folder.
+Download the full 0.7.0-rc1 installation ZIP and `SHA256SUMS.txt`. Use `Get-FileHash .\printpet-kindle-0.7.0-rc1.zip -Algorithm SHA256` and compare the checksum before extracting. Exit PrintPet on the Kindle, if it is running. Connect the Kindle and open PowerShell in the extracted folder.
 
 ```powershell
 .\scripts\Manage-Kindle.ps1 -Action Discover
@@ -36,6 +36,8 @@ Choose Core for a plain dashboard or Spirit for a character dashboard with the B
 ```
 
 For date and weather only, omit `-ConfigPath .\examples\config.ams.example.json`. The `-VerifiedJailbreak` switch confirms that your Kindle is already jailbroken and the library launcher works.
+
+To use **Spirit landscape mode** (handy for keeping an older Kindle plugged in sideways on a stand), pass `-FontPath` with any standard Chinese `.ttf` font (for example an open-source Noto Sans SC `.ttf` or a local font such as `-FontPath C:\Windows\Fonts\Deng.ttf`) to install `kt3-standalone/font.ttf`. Without it, portrait mode continues working and landscape safely falls back to portrait. Once launched in Spirit mode, open **Settings → 屏幕方向** to switch between Portrait, Landscape (left charging), and Landscape (right charging).
 
 ## Update a public installation
 

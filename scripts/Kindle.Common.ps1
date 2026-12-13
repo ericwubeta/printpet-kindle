@@ -98,7 +98,7 @@ function Get-UTF8Hash([string]$Text){
 function Assert-PublicBuild([string]$Repo){
     $build=Join-Path $Repo '.local/build'
     $m=Read-PublicJson (Join-Path $build 'build.json')
-    if($m.version -cne '0.6.0-rc1'){throw 'Build version must be 0.6.0-rc1; rebuild current public sources'}
+    if($m.version -cne '0.7.0-rc1'){throw 'Build version must be 0.7.0-rc1; rebuild current public sources'}
     foreach($pair in @(@('kt3-standalone','sha256'),@('dashboard-windows.exe','host_sha256'))){
         $path=Resolve-DevicePath $build $pair[0]
         if(!(Test-Path -LiteralPath $path -PathType Leaf) -or [string]$m.($pair[1]) -notmatch '^[a-fA-F0-9]{64}$' -or (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $m.($pair[1])){throw 'Precompiled binary does not match build.json'}
@@ -111,7 +111,7 @@ function Assert-PublicBuild([string]$Repo){
         $source=Resolve-DevicePath $Repo $rel
         if(!(Test-Path -LiteralPath $source -PathType Leaf) -or (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash -ne $row.sha256){throw 'Source changed after build; rebuild before installation or export'}
     }
-    $inputs=@(Get-ChildItem -LiteralPath (Join-Path $Repo 'native') -File | Where-Object {$_.Extension -in @('.go','.json','.mod')})+@(Get-ChildItem -LiteralPath (Join-Path $Repo 'device') -File)
+    $inputs=@(Get-ChildItem -LiteralPath (Join-Path $Repo 'native') -File | Where-Object {$_.Extension -in @('.go','.json','.mod','.sum')})+@(Get-ChildItem -LiteralPath (Join-Path $Repo 'native/vendor') -File -Recurse)+@(Get-ChildItem -LiteralPath (Join-Path $Repo 'device') -File)
     foreach($file in $inputs){$rel=$file.FullName.Substring($Repo.Length+1).Replace('\','/');if(!$seen.ContainsKey($rel)){throw 'Build manifest omits a native or device input'}}
     return $m
 }
@@ -171,7 +171,7 @@ function Get-SpiritAssetFiles([string]$Root){
     [pscustomobject]@{Path='manifest.json';Source=$manifestPath;SHA256=(Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash;Bytes=(Get-Item -LiteralPath $manifestPath).Length}
 }
 function Assert-ManagedPrintPetPath([string]$Path){
-    if($Path -in @('documents/KT3_Standalone.sh','documents/KT3_PrintPet.sh','documents/KT3_Bluetooth.sh','documents/KT3_Environment_Check.sh','kt3-standalone/guard.sh','kt3-standalone/kt3-standalone','kt3-standalone/config.json','kt3-standalone/app-id.txt','kt3-standalone/mode.txt')){return}
+    if($Path -in @('documents/KT3_Standalone.sh','documents/KT3_PrintPet.sh','documents/KT3_Bluetooth.sh','documents/KT3_Environment_Check.sh','kt3-standalone/guard.sh','kt3-standalone/kt3-standalone','kt3-standalone/font.ttf','kt3-standalone/config.json','kt3-standalone/app-id.txt','kt3-standalone/mode.txt')){return}
     if($Path -cmatch '^kt3-standalone/spirits/(manifest\.json|(?:images|voices)/.+\.(?:png|wav))$'){Assert-SpiritRelativePath $Path;return}
     throw 'Install record contains a path outside public PrintPet files'
 }

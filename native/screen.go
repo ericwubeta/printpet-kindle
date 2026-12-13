@@ -29,7 +29,7 @@ import (
 	"time"
 )
 
-const standaloneVersion = "0.6.0-rc1"
+const standaloneVersion = "0.7.0-rc1"
 
 type city struct {
 	ID        string  `json:"id"`
@@ -51,6 +51,7 @@ type screenConfig struct {
 	PrinterEnabled bool     `json:"printer_enabled"`
 	PrinterModel   string   `json:"printer_model,omitempty"`
 	Style          string   `json:"screen_style,omitempty"`
+	Orientation    string   `json:"orientation,omitempty"`
 	Title          string   `json:"title"`
 	Primary        string   `json:"primary_city"`
 	Mode           string   `json:"weather_mode"`
@@ -88,6 +89,9 @@ func validateScreen(c screenConfig) error {
 	}
 	if c.Style != "" && c.Style != "legacy" && c.Style != "ams_eta" {
 		return errors.New("invalid screen style")
+	}
+	if !validOrientation(c.Orientation) {
+		return errors.New("invalid screen orientation")
 	}
 	if c.Mode != "single" && c.Mode != "rotate" && c.Mode != "list" {
 		return errors.New("invalid weather mode")
@@ -367,6 +371,9 @@ func planScreen(c screenConfig, s *weatherStore, now time.Time, printers ...prin
 	return out
 }
 func drawNative(ctx context.Context, fbink, font string, plan []textRun, flash bool) error {
+	return drawNativeWithOrientation(ctx, fbink, font, plan, orientationPortrait, flash)
+}
+func drawNativeWithOrientation(ctx context.Context, fbink, font string, plan []textRun, orientation string, flash bool) error {
 	run := func(args ...string) error {
 		c, cancel := context.WithTimeout(ctx, 8*time.Second)
 		defer cancel()
@@ -377,9 +384,49 @@ func drawNative(ctx context.Context, fbink, font string, plan []textRun, flash b
 		}
 		return nil
 	}
-	return drawNativeWithRunner(plan, flash, run, font)
+	return drawNativeWithRunnerAndOrientation(plan, orientation, flash, run, font)
 }
 func drawNativeWithRunner(plan []textRun, flash bool, run func(...string) error, font string) error {
+	return drawNativeWithRunnerAndOrientation(plan, orientationPortrait, flash, run, font)
+}
+func drawNativeWithRunnerAndOrientation(plan []textRun, orientation string, flash bool, run func(...string) error, font string) error {
+	orientation = normalizeOrientation(orientation)
+	useFullFrame := isLandscape(orientation)
+	if !useFullFrame && font != "" {
+		if _, err := loadCachedFont(font); err == nil {
+			useFullFrame = true
+		}
+	}
+	if useFullFrame {
+		logical, err := renderFrame(plan, orientation, font)
+		if err != nil {
+			return err
+		}
+		physical := rotateCanvasToPhysical(logical, orientation)
+		file, e := os.CreateTemp("", "kt3-layout-*.png")
+		if e != nil {
+			return e
+		}
+		path := file.Name()
+		defer os.Remove(path)
+		e = png.Encode(file, physical)
+		closeErr := file.Close()
+		if e != nil {
+			return e
+		}
+		if closeErr != nil {
+			return closeErr
+		}
+		if e = run("-q", "-b", "-g", "file="+path); e != nil {
+			return e
+		}
+		args := []string{"-q", "--refresh"}
+		if flash {
+			args = append(args, "-f")
+		}
+		return run(args...)
+	}
+
 	canvas := image.NewGray(image.Rect(0, 0, 600, 800))
 	draw.Draw(canvas, canvas.Bounds(), image.NewUniform(color.Gray{255}), image.Point{}, draw.Src)
 	for _, t := range plan {

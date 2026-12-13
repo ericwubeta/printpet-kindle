@@ -6,8 +6,8 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
 SKIP={'.git','.local','dist','__pycache__'}
-ALLOWED={'.md','.go','.mod','.json','.ps1','.py','.sh','.txt','.sha256'}
-SPECIAL={'.gitignore','.gitattributes','LICENSE'}
+ALLOWED={'.md','.go','.mod','.sum','.s','.tmpl','.json','.ps1','.py','.sh','.txt','.sha256'}
+SPECIAL={'.gitignore','.gitattributes','LICENSE','PATENTS','AUTHORS','CONTRIBUTORS'}
 MANIFEST='SOURCE_MANIFEST.sha256'
 PUBLIC_ASSETS={'examples/demo-pack/assets/fish.png':'05636316b39479105ecd03257c60b971a6e9af1cf07d5b36f9e5e1e7c7e060f3'}
 
@@ -69,10 +69,10 @@ def run(write=False,archive=False):
         expected={line.split('  ',1)[1]:line.split('  ',1)[0] for line in payloads[MANIFEST].decode('utf-8').splitlines()}
         if rows!=expected:raise SystemExit('Source manifest mismatch (changed, missing, or added file)')
     if archive:
-        dest=ROOT/'.local/export/printpet-kindle-0.6.0-rc1-source.zip';dest.parent.mkdir(parents=True,exist_ok=True)
+        dest=ROOT/'.local/export/printpet-kindle-0.7.0-rc1-source.zip';dest.parent.mkdir(parents=True,exist_ok=True)
         with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED) as z:
             for name,raw in sorted(payloads.items()):
-                info=zipfile.ZipInfo('printpet-kindle-0.6.0-rc1/'+name,(2026,12,6,0,0,0))
+                info=zipfile.ZipInfo('printpet-kindle-0.7.0-rc1/'+name,(2026,12,13,0,0,0))
                 info.compress_type=zipfile.ZIP_DEFLATED;info.external_attr=0o100644<<16
                 z.writestr(info,raw)
         print('Source-only archive SHA256:',digest(dest))

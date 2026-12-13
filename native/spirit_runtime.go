@@ -143,6 +143,8 @@ func runSpiritScreen(ctx context.Context, c screenConfig, store *weatherStore, f
 	if assets != nil {
 		backend = detectSpiritAudioBackendAt(base)
 		ui = newSpiritUI(assets, spiritPreferencePath(base), backend.Executable != "")
+	} else {
+		ui.Preferences.Orientation = normalizeOrientation(c.Orientation)
 	}
 	ui.Monitoring = c.PrinterEnabled
 	player := newSpiritAudioPlayer(backend)
@@ -150,6 +152,7 @@ func runSpiritScreen(ctx context.Context, c screenConfig, store *weatherStore, f
 	var voiceLatch spiritVoiceLatch
 	activeSerial := ""
 	lastKey := ""
+	lastOrientation := ""
 	acceptTapsAfter := time.Time{}
 	var displayedPrinter printerView
 	renders := 0
@@ -212,9 +215,10 @@ func runSpiritScreen(ctx context.Context, c screenConfig, store *weatherStore, f
 		store.Unlock()
 		ui.AudioStatus = player.Snapshot()
 		var overview []printerView
-		key := fmt.Sprintf("%d/%d/%s/%d/%s/%s/%s/%t/%t/%t/%08X/%s/%v/%s", now.Unix()/30, generation, ui.Page, ui.Generation, ui.Preferences.Role, activeSerial, pv.State, pv.Stale, pv.Connected, pv.Configured, pv.PrintError, pv.Error, pv.HMS, ui.AudioStatus.Status)
+		orientation := ui.orientation()
+		key := fmt.Sprintf("%d/%d/%s/%s/%d/%s/%s/%s/%t/%t/%t/%08X/%s/%v/%s", now.Unix()/30, generation, orientation, ui.Page, ui.Generation, ui.Preferences.Role, activeSerial, pv.State, pv.Stale, pv.Connected, pv.Configured, pv.PrintError, pv.Error, pv.HMS, ui.AudioStatus.Status)
 		if ui.Page == "devices" {
-			key = fmt.Sprintf("%d/devices/%d/%d/%s/%s", now.Unix()/30, ui.Generation, snapshot.total, snapshot.notice, activeSerial)
+			key = fmt.Sprintf("%d/%s/devices/%d/%d/%s/%s", now.Unix()/30, orientation, ui.Generation, snapshot.total, snapshot.notice, activeSerial)
 			start, end := ui.deviceWindow(len(snapshot.printers))
 			for i, entry := range snapshot.printers {
 				view := entry.store.snapshotView(now, false)
@@ -224,16 +228,29 @@ func runSpiritScreen(ctx context.Context, c screenConfig, store *weatherStore, f
 				}
 			}
 		} else if ui.Page != "home" && ui.Page != "details" {
-			key = fmt.Sprintf("%s/%d/%s/%s", ui.Page, ui.Generation, ui.Preferences.Role, ui.AudioStatus.Status)
+			key = fmt.Sprintf("%s/%s/%d/%s/%s", orientation, ui.Page, ui.Generation, ui.Preferences.Role, ui.AudioStatus.Status)
 		}
 		if key != lastKey {
 			var plan []textRun
+			renderFont := resolveRenderFont(base)
+			renderOrientation := orientation
+			if isLandscape(renderOrientation) {
+				if _, fontErr := loadCachedFont(renderFont); fontErr != nil {
+					fmt.Printf("PRINTPET_LANDSCAPE_FONT_UNAVAILABLE font=%s err=%v fallback=portrait\n", renderFont, fontErr)
+					renderOrientation = orientationPortrait
+					renderFont = "/var/local/font/mnt/zh-Hans_font/fonts/STYuanMedium.ttf"
+					ui.Preferences.Orientation = orientationPortrait
+					ui.Notice = "缺少横屏字体 font.ttf，已自动回退竖屏"
+					ui.NoticeUntil = now.Add(8 * time.Second)
+				}
+			}
 			if ui.Page == "devices" {
 				plan = ui.planDevices(snapshot, overview)
 			} else {
 				plan = ui.plan(renderConfig, store, now, pv)
 			}
-			if err = drawNative(ctx, "/var/local/kmc/bin/fbink", "/var/local/font/mnt/zh-Hans_font/fonts/STYuanMedium.ttf", plan, renders%10 == 0); err != nil {
+			flash := renders%10 == 0 || (lastOrientation != "" && lastOrientation != renderOrientation)
+			if err = drawNativeWithOrientation(ctx, "/var/local/kmc/bin/fbink", renderFont, plan, renderOrientation, flash); err != nil {
 				if ctx.Err() != nil {
 					return nil
 				}
@@ -244,6 +261,7 @@ func runSpiritScreen(ctx context.Context, c screenConfig, store *weatherStore, f
 			ui.DisplayedFleet = snapshot
 			acceptTapsAfter = time.Now().Add(100 * time.Millisecond)
 			lastKey = key
+			lastOrientation = renderOrientation
 			fresh := 0
 			primaryFresh := false
 			for i, device := range snapshot.printers {
@@ -254,7 +272,7 @@ func runSpiritScreen(ctx context.Context, c screenConfig, store *weatherStore, f
 			}
 			deviceStart, _ := ui.deviceWindow(len(snapshot.printers))
 			status := map[string]any{
-				"version": standaloneVersion, "mode": "printpet-native", "at": now.Format(time.RFC3339),
+				"version": standaloneVersion, "mode": "printpet-native", "orientation": renderOrientation, "at": now.Format(time.RFC3339),
 				"renders": renders, "role": ui.Preferences.Role, "page": ui.Page, "motion": ui.Preferences.Motion,
 				"sound": ui.Preferences.Sound, "audio": ui.AudioStatus, "printer": pv,
 				"fleet": map[string]any{"count": len(snapshot.printers), "available": snapshot.total, "fresh": fresh,
@@ -264,8 +282,8 @@ func runSpiritScreen(ctx context.Context, c screenConfig, store *weatherStore, f
 			if err = writeJSON(filepath.Join(base, "screen-status.json"), status); err != nil {
 				return err
 			}
-			fmt.Printf("PRINTPET_RENDER version=%s renders=%d role=%s page=%s printers=%d selected=%d device_page=%d\n",
-				standaloneVersion, renders, ui.Preferences.Role, ui.Page, len(snapshot.printers), selected+1, deviceStart/printerCardsPerPage+1)
+			fmt.Printf("PRINTPET_RENDER version=%s renders=%d orientation=%s role=%s page=%s printers=%d selected=%d device_page=%d\n",
+				standaloneVersion, renders, renderOrientation, ui.Preferences.Role, ui.Page, len(snapshot.printers), selected+1, deviceStart/printerCardsPerPage+1)
 		}
 		select {
 		case <-ctx.Done():
@@ -281,7 +299,8 @@ func runSpiritScreen(ctx context.Context, c screenConfig, store *weatherStore, f
 				if event.At.Before(acceptTapsAfter) {
 					continue
 				}
-				command, e := ui.tap(event.Tap.Point, displayedPrinter)
+				logicalPoint := mapPhysicalTouchToLogical(event.Tap.Point, ui.orientation())
+				command, e := ui.tap(logicalPoint, displayedPrinter)
 				if e != nil {
 					continue
 				}

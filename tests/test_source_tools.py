@@ -56,8 +56,8 @@ class SourceTools(unittest.TestCase):
                 return result
             scan.inspect=inspect_then_change
             with contextlib.redirect_stdout(io.StringIO()):scan.run(write=True,archive=True)
-            with zipfile.ZipFile(scan.ROOT/'.local/export/printpet-kindle-0.6.0-rc1-source.zip') as z:
-                prefix='printpet-kindle-0.6.0-rc1/'
+            with zipfile.ZipFile(scan.ROOT/'.local/export/printpet-kindle-0.7.0-rc1-source.zip') as z:
+                prefix='printpet-kindle-0.7.0-rc1/'
                 self.assertEqual(z.read(prefix+'README.md'),b'Reviewed source')
                 self.assertNotIn(prefix+'.env',z.namelist())
 

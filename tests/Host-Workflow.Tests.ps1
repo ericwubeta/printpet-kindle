@@ -56,7 +56,7 @@ try{
     $existingConfigHash=(Get-FileHash -LiteralPath $existingConfig).Hash
     $legacyUpgrade=& $manage -Action Install -StateDir $state -VerifiedJailbreak -Execute
     Check ($legacyUpgrade.ChangedFiles -eq 2) 'Previous public release did not upgrade the binary and app marker'
-    Check ((Get-Content -LiteralPath $oldMarker -Raw).Trim() -eq 'KT3_PrintPet 0.6.0-rc1') 'Previous marker survived upgrade'
+    Check ((Get-Content -LiteralPath $oldMarker -Raw).Trim() -eq 'KT3_PrintPet 0.7.0-rc1') 'Previous marker survived upgrade'
     Check ((Get-FileHash -LiteralPath $existingConfig).Hash -eq $existingConfigHash) 'Previous configuration changed during upgrade'
     & $manage -Action Rollback -StateDir $state -ChangePath $legacyUpgrade.Record -Execute | Out-Null
     Check ((Get-Content -LiteralPath $oldMarker -Raw).Trim() -eq 'KT3_PrintPet 0.5.0-rc1' -and
@@ -99,7 +99,7 @@ try{
     Check (((Get-Content -LiteralPath (Join-Path $deviceRoot 'kt3-standalone/mode.txt') -Raw).Trim() -eq 'core') -and (Get-FileHash -LiteralPath $prefs).Hash -eq $prefsHash) 'Rejected asset pack changed mode or preferences'
     . (Join-Path $repo 'scripts/Kindle.Common.ps1')
     $forged=Join-Path $state 'changes/forged-test'
-    Save-PrivateJson (Join-Path $forged 'files.json') @{action='Install';version='0.6.0-rc1';key=(Get-DeviceKey ([pscustomobject]@{Disk=$global:KT3MockDisk;Volume=$global:KT3MockVolume}));files=@(@{path='documents/book.txt';previously_existed=$false;sha256=$book;verified=$true})}
+    Save-PrivateJson (Join-Path $forged 'files.json') @{action='Install';version='0.7.0-rc1';key=(Get-DeviceKey ([pscustomobject]@{Disk=$global:KT3MockDisk;Volume=$global:KT3MockVolume}));files=@(@{path='documents/book.txt';previously_existed=$false;sha256=$book;verified=$true})}
     MustFail {& $manage -Action Rollback -StateDir $state -ChangePath $forged -Execute}
     Check ((Get-FileHash -LiteralPath (Join-Path $deviceRoot 'documents/book.txt')).Hash -eq $book) 'Forged rollback path touched a book'
     MustFail {& $manage -Action ImportPrinter -StateDir $state -CredentialPath (Join-Path $repo 'examples/bambu-credentials.example.json') -Execute}

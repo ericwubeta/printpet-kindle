@@ -3,7 +3,7 @@ param(
     [ValidateSet('Discover','Enroll','Backup','Install','Rollback','ImportPrinter')][string]$Action='Discover',
     [string]$Model='', [string]$Firmware='', [string]$StateDir='',
     [string]$ConfigPath='', [string]$CredentialPath='',
-    [ValidateSet('Core','Spirit')][string]$Mode='Core', [string]$AssetPackPath='', [string]$ChangePath='',
+    [ValidateSet('Core','Spirit')][string]$Mode='Core', [string]$AssetPackPath='', [string]$FontPath='', [string]$ChangePath='',
     [switch]$VerifiedJailbreak, [switch]$Execute
 )
 $ErrorActionPreference='Stop'
@@ -94,12 +94,18 @@ if($Action -eq 'Install'){
     if($LASTEXITCODE -ne 0){throw 'Configuration validation failed'}
     $entries=New-Object 'System.Collections.Generic.List[object]'
     $sources=[ordered]@{'documents/KT3_Standalone.sh'='device/KT3_Standalone.sh';'documents/KT3_PrintPet.sh'='device/KT3_PrintPet.sh';'documents/KT3_Bluetooth.sh'='device/KT3_Bluetooth.sh';'documents/KT3_Environment_Check.sh'='device/Check-Environment.sh';'kt3-standalone/guard.sh'='device/guard.sh';'kt3-standalone/kt3-standalone'='.local/build/kt3-standalone'}
+    if($FontPath){
+        $fontFull=[IO.Path]::GetFullPath($FontPath)
+        Assert-NoReparsePath $fontFull
+        if(!(Test-Path -LiteralPath $fontFull -PathType Leaf) -or ([IO.Path]::GetExtension($fontFull) -notin @('.ttf','.otf','.ttc'))){throw 'FontPath must point to an existing .ttf, .otf, or .ttc font file'}
+        $sources['kt3-standalone/font.ttf']=$fontFull
+    }
     if(!(Test-Path -LiteralPath $configTarget -PathType Leaf)){$sources['kt3-standalone/config.json']=$configInput}
     foreach($relative in $sources.Keys){
         $source=$sources[$relative];if(![IO.Path]::IsPathRooted($source)){$source=Resolve-DevicePath $repo $source};Assert-NoReparsePath $source
         $entries.Add([pscustomobject]@{Path=$relative;Source=$source;Content=$null;SHA256=(Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash;Bytes=(Get-Item -LiteralPath $source).Length;Preserve=($relative -eq 'kt3-standalone/config.json')})
     }
-    foreach($pair in @(@('kt3-standalone/app-id.txt',"KT3_PrintPet 0.6.0-rc1`n"),@('kt3-standalone/mode.txt',($selectedMode+"`n")))){
+    foreach($pair in @(@('kt3-standalone/app-id.txt',"KT3_PrintPet 0.7.0-rc1`n"),@('kt3-standalone/mode.txt',($selectedMode+"`n")))){
         $entries.Add([pscustomobject]@{Path=$pair[0];Source=$null;Content=$pair[1];SHA256=(Get-UTF8Hash $pair[1]);Bytes=[Text.Encoding]::UTF8.GetByteCount($pair[1]);Preserve=$false})
     }
     if($selectedMode -eq 'spirit'){
@@ -151,7 +157,7 @@ if($Action -eq 'Rollback'){
     $allowed=[IO.Path]::GetFullPath((Join-Path $StateDir 'changes')).TrimEnd('\')+'\'
     if(!$change.StartsWith($allowed,[StringComparison]::OrdinalIgnoreCase)){throw 'Rollback record must be inside this local StateDir/changes'}
     $record=Read-PublicJson $change
-    if($record.action -cne 'Install' -or $record.version -cne '0.6.0-rc1' -or $record.key -ne (Get-DeviceKey $device)){throw 'Rollback record is not an install for this device and version'}
+    if($record.action -cne 'Install' -or $record.version -cne '0.7.0-rc1' -or $record.key -ne (Get-DeviceKey $device)){throw 'Rollback record is not an install for this device and version'}
     $changeDir=Split-Path $change -Parent;$operations=@();$preserved=0;$seen=@{}
     foreach($row in @($record.files)){
         $relative=[string]$row.path;Assert-ManagedPrintPetPath $relative

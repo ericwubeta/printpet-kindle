@@ -33,6 +33,12 @@ func newSpiritUI(a *spiritAssets, path string, audio bool) *spiritUI {
 	p, _ := loadSpiritPreferences(path, a)
 	return &spiritUI{Assets: a, Preferences: p, PreferencePath: path, Page: "home", AudioAvailable: audio, Monitoring: true}
 }
+func (u *spiritUI) orientation() string {
+	return normalizeOrientation(u.Preferences.Orientation)
+}
+func (u *spiritUI) isLandscape() bool {
+	return isLandscape(u.orientation())
+}
 func (u *spiritUI) commit(p spiritPreferences) error {
 	if err := saveSpiritPreferences(u.PreferencePath, p, u.Assets); err != nil {
 		u.Notice = "保存未成功，请重试"
@@ -57,6 +63,9 @@ func materialGroupCount(p printerView) int {
 }
 
 func (u *spiritUI) tap(p touchPoint, printer printerView) (string, error) {
+	if u.isLandscape() {
+		return u.tapLandscape(p, printer)
+	}
 	if p.X < 0 || p.X >= 600 || p.Y < 0 || p.Y >= 800 {
 		return "", nil
 	}
@@ -138,6 +147,8 @@ func (u *spiritUI) tap(p touchPoint, printer printerView) (string, error) {
 				return "audio_test", nil
 			case p.Y >= 506 && p.Y < 570 && p.X >= 300:
 				return "audio_stop", nil
+			case p.Y >= 586 && p.Y < 654:
+				prefs.Orientation = nextOrientation(prefs.Orientation)
 			default:
 				return "", nil
 			}
@@ -251,6 +262,9 @@ func (u *spiritUI) voice(event string) (string, error) {
 	return spiritAssetPath(u.Assets.Root, r.Voices[event])
 }
 func (u *spiritUI) plan(c screenConfig, weather *weatherStore, now time.Time, p printerView) []textRun {
+	if u.isLandscape() {
+		return u.planLandscape(c, weather, now, p)
+	}
 	if u.Plain && u.Page == "home" {
 		legacy := planScreen(c, weather, now, p)
 		body := legacy[:0]
@@ -430,7 +444,7 @@ func (u *spiritUI) plan(c screenConfig, weather *weatherStore, now time.Time, p 
 			text(40, row.y+42, 510, 25, 16, row.hint)
 		}
 		box(24, 410, 108, 64, false)
-		text(62, 422, 70, 42, 32, "−")
+		text(62, 422, 70, 42, 32, "－")
 		text(177, 425, 275, 36, 26, fmt.Sprintf("音量 %d%%", u.Preferences.Volume))
 		box(468, 410, 108, 64, false)
 		text(504, 422, 65, 42, 32, "＋")
@@ -438,6 +452,10 @@ func (u *spiritUI) plan(c screenConfig, weather *weatherStore, now time.Time, p 
 		text(41, 523, 230, 36, 22, "试听打印语音")
 		box(312, 506, 264, 64, false)
 		text(347, 523, 200, 36, 22, "停止播放")
+		box(24, 586, 552, 68, false)
+		text(40, 593, 180, 30, 22, "屏幕方向")
+		text(340, 594, 220, 30, 21, orientationLabel(u.Preferences.Orientation)+" ›")
+		text(40, 625, 516, 24, 15, "点此循环切换：竖屏 / 横屏(左充) / 横屏(右充)")
 		status := "先在系统设置配对蓝牙音箱"
 		if !u.AudioAvailable {
 			status = "音频播放器未就绪"
@@ -452,9 +470,9 @@ func (u *spiritUI) plan(c screenConfig, weather *weatherStore, now time.Time, p 
 		case "stopped":
 			status = "已停止播放"
 		}
-		wrapped(24, 594, 552, 26, 18, status, 2)
-		text(24, 655, 552, 30, 18, u.Notice)
-		text(24, 705, 552, 26, 16, "长按屏幕2秒可退出")
+		text(24, 662, 552, 24, 17, status)
+		text(24, 689, 552, 24, 17, u.Notice)
+		text(24, 716, 552, 24, 16, "长按屏幕2秒可退出")
 		footer()
 		return out
 	}

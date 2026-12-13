@@ -4,8 +4,8 @@ param([string]$OutputDir='',[string]$ZipPath='',[switch]$Execute)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Kindle.Common.ps1')
 $repo=Split-Path $PSScriptRoot -Parent
-if(!$OutputDir){$OutputDir=Join-Path $repo '.local/export/printpet-kindle-0.6.0-rc1'}
-if(!$ZipPath){$ZipPath=Join-Path $repo '.local/export/printpet-kindle-0.6.0-rc1.zip'}
+if(!$OutputDir){$OutputDir=Join-Path $repo '.local/export/printpet-kindle-0.7.0-rc1'}
+if(!$ZipPath){$ZipPath=Join-Path $repo '.local/export/printpet-kindle-0.7.0-rc1.zip'}
 $OutputDir=[IO.Path]::GetFullPath($OutputDir);$ZipPath=[IO.Path]::GetFullPath($ZipPath)
 Assert-NoReparsePath $OutputDir;Assert-NoReparsePath $ZipPath
 if((Test-Path -LiteralPath $OutputDir) -or (Test-Path -LiteralPath $ZipPath)){throw 'Export target exists; choose new paths, never overwrite a prior package'}
@@ -16,14 +16,16 @@ $sourceManifest=Join-Path $repo 'SOURCE_MANIFEST.sha256'
 if(!(Test-Path -LiteralPath $sourceManifest -PathType Leaf)){throw 'Finish source review and generate SOURCE_MANIFEST.sha256 before packaging'}
 $sourceRows=@{};$copy=New-Object 'System.Collections.Generic.List[object]'
 $allowedRoots=@('native','device','scripts','docs','examples','tests','third_party')
-$allowedExtensions=@('.md','.go','.mod','.json','.ps1','.py','.sh','.txt','.sha256','.png')
+$allowedExtensions=@('.md','.go','.mod','.sum','.s','.tmpl','.json','.ps1','.py','.sh','.txt','.sha256','.png')
+$vendorSpecial=@('LICENSE','PATENTS','AUTHORS','CONTRIBUTORS')
 $topFiles=@('README.md','README.en.md','AGENTS.md','CHANGELOG.md','CHANGELOG.en.md','printpet-kindle-connect.ps1','LICENSE','THIRD_PARTY_NOTICES.md','.gitignore','.gitattributes','VALIDATION.md')
 foreach($line in @(Get-Content -LiteralPath $sourceManifest -Encoding UTF8)){
     if($line -notmatch '^([a-fA-F0-9]{64})  (.+)$'){throw 'Invalid source-review manifest line'}
     $hash=$Matches[1];$relative=$Matches[2]
     Assert-SpiritRelativePath $relative
     $first=$relative.Split('/')[0]
-    if(($relative -notin $topFiles -and $first -notin $allowedRoots) -or ([IO.Path]::GetExtension($relative) -notin $allowedExtensions -and $relative -notin $topFiles)){throw 'Source manifest includes a file outside the public allowlist'}
+    $isVendorNotice=$relative.StartsWith('native/vendor/') -and ([IO.Path]::GetFileName($relative) -in $vendorSpecial)
+    if(($relative -notin $topFiles -and $first -notin $allowedRoots) -or ([IO.Path]::GetExtension($relative) -notin $allowedExtensions -and $relative -notin $topFiles -and !$isVendorNotice)){throw 'Source manifest includes a file outside the public allowlist'}
     if($relative -match '(^|/)(?:\.git|\.local|node_modules|__pycache__|logs|backups|delivery|audio-player)(/|$)' -or [IO.Path]::GetFileName($relative) -in @('identity.json','preferences.json','config.json','bambu-import.json','last-run.json','screen-status.json','weather-cache.json','.bambu_token','.env') -or $relative.EndsWith('.private.json')){throw 'Runtime or private material is not allowed in a public export'}
     if($sourceRows.ContainsKey($relative)){throw 'Duplicate source-review manifest entry'}
     $source=Resolve-DevicePath $repo $relative
@@ -65,21 +67,22 @@ foreach($item in $copy){
     $rows+=@{path=$item.Path;bytes=(Get-Item -LiteralPath $destination).Length;sha256=$item.SHA256}
 }
 $sourceNotice=@'
-PrintPet Kindle 0.6.0-rc1 public testing candidate
+PrintPet Kindle 0.7.0-rc1 public testing candidate
 Corresponding program source and build/install scripts are included in native/, device/, scripts/ and third_party/.
 Program license: AGPL-3.0-only; retain all third-party license notices.
 The single fish artwork sample is separate from the program license; read examples/demo-pack/README.md and THIRD_PARTY_NOTICES.md.
 Default installation mode is Core. The optional silent sample pack is .local/demo-pack/.
+Spirit mode supports 800x600 landscape layout and portrait / left-charging / right-charging orientation switching in Settings (copy any local/open-source Chinese .ttf font via -FontPath to enable landscape text rendering; falls back safely to portrait if absent).
 No Kindle firmware, jailbreak payload, system font, KinAMP binary or cloned voice audio is included.
 Target download and installation page: https://printpet.684159.xyz/kindle.html#install
-Fresh-install hardware acceptance of this public candidate is still pending.
+Local Spirit build verified landscape display, orientation switching, touch navigation, and exit on KT3 (5.16.2.1.1). Fresh-install hardware acceptance of this public candidate is still pending.
 Website deployment and online verification are separate from the software checks in this package; see the actual website publication record for their status.
 '@
 [IO.File]::WriteAllText((Join-Path $OutputDir 'SOURCE.txt'),$sourceNotice,[Text.UTF8Encoding]::new($false))
 $rows+=@{path='SOURCE.txt';bytes=(Get-Item -LiteralPath (Join-Path $OutputDir 'SOURCE.txt')).Length;sha256=(Get-FileHash -LiteralPath (Join-Path $OutputDir 'SOURCE.txt') -Algorithm SHA256).Hash}
-$publicManifest=[ordered]@{app='KT3_PrintPet';version='0.6.0-rc1';default_mode='core';optional_asset_pack='.local/demo-pack';corresponding_source='native/; device/; scripts/; third_party/';files=$rows}
+$publicManifest=[ordered]@{app='KT3_PrintPet';version='0.7.0-rc1';default_mode='core';optional_asset_pack='.local/demo-pack';corresponding_source='native/; device/; scripts/; third_party/';files=$rows}
 [IO.File]::WriteAllText((Join-Path $OutputDir 'package-manifest.json'),($publicManifest | ConvertTo-Json -Depth 8),[Text.UTF8Encoding]::new($false))
 New-Item -ItemType Directory -Force -Path (Split-Path $ZipPath -Parent) | Out-Null
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($OutputDir,$ZipPath,[IO.Compression.CompressionLevel]::Optimal,$false)
-[pscustomobject]@{Action='Package';Version='0.6.0-rc1';Files=$rows.Count;ZIP=$ZipPath;SHA256=(Get-FileHash -LiteralPath $ZipPath -Algorithm SHA256).Hash;Published=$false}
+[pscustomobject]@{Action='Package';Version='0.7.0-rc1';Files=$rows.Count;ZIP=$ZipPath;SHA256=(Get-FileHash -LiteralPath $ZipPath -Algorithm SHA256).Hash;Published=$false}
